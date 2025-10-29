@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handwriting Verification - Simple Version</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .upload-area {
+            border: 2px dashed #ccc;
+            padding: 20px;
+            text-align: center;
+            margin: 20px 0;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f0f0;
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 20px 0;
+            width: 100%;
+        }
+        button:hover {
+            background: #5a67d8;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .loading {
+            text-align: center;
+            color: #667eea;
+        }
+        .preview {
+            max-width: 200px;
+            max-height: 200px;
+            margin: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖋️ Handwriting Verification</h1>
+        <p style="text-align: center; color: #666;">Upload two handwriting images to compare them</p>
+        
+        <div class="upload-area">
+            <h3>First Image</h3>
+            <input type="file" id="image1" accept="image/*">
+            <div id="preview1"></div>
+        </div>
+        
+        <div class="upload-area">
+            <h3>Second Image</h3>
+            <input type="file" id="image2" accept="image/*">
+            <div id="preview2"></div>
+        </div>
+        
+        <button id="verifyBtn" disabled>Verify Handwriting</button>
+        
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        const image1 = document.getElementById('image1');
+        const image2 = document.getElementById('image2');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const result = document.getElementById('result');
+        const preview1 = document.getElementById('preview1');
+        const preview2 = document.getElementById('preview2');
+
+        function updateButton() {
+            verifyBtn.disabled = !(image1.files[0] && image2.files[0]);
+        }
+
+        function showPreview(input, previewDiv) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewDiv.innerHTML = `<img src="${e.target.result}" class="preview" alt="Preview">`;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                previewDiv.innerHTML = '';
+            }
+            updateButton();
+        }
+
+        image1.addEventListener('change', () => showPreview(image1, preview1));
+        image2.addEventListener('change', () => showPreview(image2, preview2));
+
+        verifyBtn.addEventListener('click', async () => {
+            if (!image1.files[0] || !image2.files[0]) {
+                showResult('Please select both images', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image_a', image1.files[0]);
+            formData.append('image_b', image2.files[0]);
+
+            showResult('Analyzing handwriting...', 'loading');
+
+            try {
+                const response = await fetch('/api/verify', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const contentType = response.headers.get('content-type') || '';
+                let data = null;
+
+                if (contentType.includes('application/json')) {
+                    // Safe to parse as JSON
+                    data = await response.json();
+                } else {
+                    // Fall back to text for non-JSON responses (e.g., 500 HTML/plain text)
+                    const text = await response.text();
+                    if (!response.ok) {
+                        showResult(`Error: ${text || 'Request failed'}`, 'error');
+                        return;
+                    } else {
+                        // Unexpected non-JSON success; display raw text
+                        showResult(text, 'success');
+                        return;
+                    }
+                }
+
+                if (response.ok) {
+                    const matchText = data.match ? '✅ MATCH' : '❌ NO MATCH';
+                    const confidence = Math.abs(data.score - data.threshold).toFixed(4);
+                    
+                    showResult(`
+                        <h3>${matchText}</h3>
+                        <p><strong>Similarity Score:</strong> ${data.score.toFixed(4)}</p>
+                        <p><strong>Threshold:</strong> ${data.threshold.toFixed(2)}</p>
+                        <p><strong>Confidence:</strong> ${confidence}</p>
+                        <p><strong>Image A Hash:</strong> ${data.features_a.hash}</p>
+                        <p><strong>Image B Hash:</strong> ${data.features_b.hash}</p>
+                    `, data.match ? 'success' : 'error');
+                } else {
+                    const detail = (data && (data.detail || data.message)) || 'Request failed';
+                    showResult(`Error: ${detail}`, 'error');
+                }
+            } catch (error) {
+                showResult(`Error: ${error.message || 'Unexpected error'}`, 'error');
+            }
+        });
+
+        function showResult(message, type) {
+            result.innerHTML = message;
+            result.className = `result ${type}`;
+            result.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

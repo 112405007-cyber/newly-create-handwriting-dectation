@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handwriting Verification System</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-signature"></i>
+                    <h1>Handwriting Verification</h1>
+                </div>
+                <p class="subtitle">AI-powered handwriting comparison and verification system</p>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="upload-section">
+                <div class="upload-container">
+                    <div class="upload-area" id="upload-area-a">
+                        <div class="upload-content">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <h3>Upload First Image</h3>
+                            <p>Drag & drop or click to select</p>
+                            <input type="file" id="image_a" name="image_a" accept="image/*" hidden>
+                            <button type="button" class="upload-btn" onclick="document.getElementById('image_a').click()">
+                                Choose File
+                            </button>
+                        </div>
+                        <div class="preview-container" id="preview-container-a">
+                            <img id="preview_a" class="preview-image" alt="Preview A">
+                            <button class="remove-btn" onclick="removeImage('a')">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="vs-divider">
+                        <div class="vs-circle">
+                            <span>VS</span>
+                        </div>
+                    </div>
+
+                    <div class="upload-area" id="upload-area-b">
+                        <div class="upload-content">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <h3>Upload Second Image</h3>
+                            <p>Drag & drop or click to select</p>
+                            <input type="file" id="image_b" name="image_b" accept="image/*" hidden>
+                            <button type="button" class="upload-btn" onclick="document.getElementById('image_b').click()">
+                                Choose File
+                            </button>
+                        </div>
+                        <div class="preview-container" id="preview-container-b">
+                            <img id="preview_b" class="preview-image" alt="Preview B">
+                            <button class="remove-btn" onclick="removeImage('b')">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-section">
+                    <button type="button" id="verify-btn" class="verify-btn" disabled>
+                        <i class="fas fa-search"></i>
+                        <span>Verify Handwriting</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="result-section" id="result-section">
+                <div class="result-card" id="result-card">
+                    <div class="result-header">
+                        <i class="fas fa-chart-line"></i>
+                        <h3>Verification Result</h3>
+                    </div>
+                    <div class="result-content" id="result-content">
+                        <!-- Results will be displayed here -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="loading-overlay" id="loading-overlay">
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p>Analyzing handwriting...</p>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2024 Handwriting Verification System. Powered by AI & Machine Learning.</p>
+                <div class="tech-stack">
+                    <span class="tech-item">FastAPI</span>
+                    <span class="tech-item">PyTorch</span>
+                    <span class="tech-item">ResNet-18</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
