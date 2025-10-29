@@ -1,0 +1,1 @@
+# newly-create-handwriting-dectation
